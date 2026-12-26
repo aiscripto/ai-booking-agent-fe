@@ -41,9 +41,13 @@ export const StatusBoard: React.FC<StatusBoardProps> = ({
     setVideoError(null);
     try {
       const { roomUrl } = await api.createTelehealthRoom(booking.id, 'DAILY');
-      navigator.clipboard.writeText(roomUrl);
-      setCopiedId(booking.id);
-      setTimeout(() => setCopiedId(null), 3000);
+      try {
+        await navigator.clipboard.writeText(roomUrl);
+        setCopiedId(booking.id);
+        setTimeout(() => setCopiedId(null), 3000);
+      } catch {
+        // Clipboard permission may be blocked; still open the room below.
+      }
       window.open(roomUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
       // Rooms are provisioned per booking and there is no shared fallback room,
@@ -209,7 +213,7 @@ export const StatusBoard: React.FC<StatusBoardProps> = ({
                           title={
                             videoError?.id === b.id
                               ? `${videoError.message} — click to try again.`
-                              : 'Generate & Join Daily.co Video Room'
+                              : 'Generate and join video room'
                           }
                         >
                           {copiedId === b.id ? (

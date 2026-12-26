@@ -152,7 +152,7 @@ export const Dashboard: React.FC<DashboardProps> = () => {
           <div>
             <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Latest calls</p>
             <p className="text-3xl font-extrabold mt-1">{callLogs.length}</p>
-            <p className="text-xs text-slate-500 mt-0.5">Up to the latest 30</p>
+            <p className="text-xs text-slate-400 mt-0.5">Up to the latest 30</p>
           </div>
         </div>
         )}
@@ -187,7 +187,7 @@ export const Dashboard: React.FC<DashboardProps> = () => {
               </button>
             )}
           </div>
-          <p className="text-xs text-slate-500">{calendar ? calendar.detail : 'The calendar status could not be read.'}</p>
+          <p className="text-xs text-slate-400">{calendar ? calendar.detail : 'The calendar status could not be read.'}</p>
           {googleError && (
             <p role="alert" className="text-xs text-rose-400">
               {googleError}

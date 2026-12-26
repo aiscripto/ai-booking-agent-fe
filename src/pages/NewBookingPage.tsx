@@ -5,6 +5,7 @@ import type { Appointment, AvailableSlots } from '../services/api';
 import { useVocabulary } from '../services/vocabulary';
 import { formatDateTime, todayKey } from '../services/time';
 import { useConsultants } from '../services/consultants';
+import { emailProblem, phoneProblem } from '../services/geo';
 
 const errorText = (err: unknown, fallback: string): string => (err instanceof Error && err.message ? err.message : fallback);
 
@@ -33,10 +34,22 @@ export const NewBookingPage: React.FC = () => {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [confirmed, setConfirmed] = useState<Appointment | null>(null);
+
+  const nameError = nameTouched && !customerName.trim() ? 'Enter the full name.' : '';
+  const phoneError = phoneProblem(customerPhone);
+  const emailError = emailProblem(customerEmail);
+  const blockedReason = !selectedIso
+    ? 'Pick a free time first.'
+    : !customerName.trim()
+      ? 'Enter the full name.'
+      : !customerPhone.trim()
+        ? 'Enter the phone number.'
+        : phoneError || emailError;
 
   const loadSlots = useCallback(async () => {
     setSlotsLoading(true);
@@ -62,12 +75,9 @@ export const NewBookingPage: React.FC = () => {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!selectedIso) {
-      setSubmitError('Please choose a time.');
-      return;
-    }
-    if (!customerName.trim() || !customerPhone.trim()) {
-      setSubmitError('Please enter the name and the phone number.');
+    setNameTouched(true);
+    if (blockedReason) {
+      setSubmitError(blockedReason);
       return;
     }
 
@@ -98,6 +108,7 @@ export const NewBookingPage: React.FC = () => {
     setCustomerName('');
     setCustomerPhone('');
     setCustomerEmail('');
+    setNameTouched(false);
   };
 
   if (confirmed) {
@@ -145,178 +156,205 @@ export const NewBookingPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8 py-4 font-sans">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
-        <h1 className="text-2xl font-extrabold text-slate-100 flex items-center gap-2">
-          <CalendarPlus className="w-6 h-6 text-sky-400" aria-hidden="true" /> New {vocabulary.serviceLabel.toLowerCase()}
+    <div className="max-w-5xl mx-auto space-y-5 font-sans">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-4 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <h1 className="text-xl font-extrabold text-slate-100 flex items-center gap-2">
+          <CalendarPlus className="w-5 h-5 text-sky-400" aria-hidden="true" /> New {vocabulary.serviceLabel.toLowerCase()}
         </h1>
-        <p className="text-sm text-slate-400 mt-1">Choose a date, then one of the free times. Times are shown in {timeZone}.</p>
+        <p className="text-xs text-slate-400">Times are shown in {timeZone}.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-8">
+      <form onSubmit={handleSubmit} noValidate className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
         {consultantInfo.error && (
-          <div role="alert" className="bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl p-4 text-sm">
+          <div role="alert" className="bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl p-3 text-xs font-medium">
             The consultants could not be loaded ({consultantInfo.error}). Times shown may not match a consultant.
           </div>
         )}
-        {consultantInfo.active && (
-          <section className="space-y-3" aria-labelledby="step-who">
-            <h2 id="step-who" className="text-xs font-bold uppercase tracking-wider text-slate-400">Service and consultant</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="booking-category" className="text-xs text-slate-400 font-semibold">Service</label>
-                <select
-                  id="booking-category"
-                  value={categoryId}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setCategoryId(next);
-                    // Keep the chosen consultant only if they offer the new service.
-                    const stillOffered = consultantInfo.consultants.find((c) => c.id === employeeId)?.categoryIds.includes(next) ?? false;
-                    if (next && !stillOffered) setEmployeeId('');
-                  }}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100"
-                >
-                  <option value="">Any service</option>
-                  {consultantInfo.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* Left column: Date + Free times */}
+          <div className="space-y-5">
+            <section className="space-y-2" aria-labelledby="step-date">
+              <h2 id="step-date" className="text-xs font-bold uppercase tracking-wider text-slate-400">1. Date</h2>
+              <label htmlFor="booking-date" className="sr-only">Date</label>
+              <input
+                id="booking-date"
+                type="date"
+                value={date}
+                min={todayKey(timeZone)}
+                onChange={(e) => setPickedDate(e.target.value)}
+                className="w-full sm:w-auto bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+              />
+            </section>
+
+            <section className="space-y-2.5" aria-labelledby="step-time">
+              <h2 id="step-time" className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-sky-400" aria-hidden="true" /> 2. Free times
+              </h2>
+
+              {slotsLoading ? (
+                <p role="status" className="text-sm text-slate-400">Loading the free times…</p>
+              ) : slotsError ? (
+                <div role="alert" className="bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl p-4 text-sm space-y-2">
+                  <p>{slotsError}</p>
+                  <button type="button" onClick={loadSlots} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">
+                    Try again
+                  </button>
+                </div>
+              ) : availability?.unavailable ? (
+                <div role="alert" className="bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl p-4 text-sm space-y-2">
+                  <p>The calendar cannot be checked right now, so no times can be shown.</p>
+                  <button type="button" onClick={loadSlots} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">
+                    Try again
+                  </button>
+                </div>
+              ) : availability && availability.slots.length > 0 ? (
+                <div className="grid grid-cols-3 gap-2 max-h-[290px] overflow-y-auto pr-1">
+                  {availability.slots.map((slot) => (
+                    <button
+                      type="button"
+                      key={slot.iso}
+                      aria-pressed={selectedIso === slot.iso}
+                      onClick={() => setSelectedIso(slot.iso)}
+                      className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                        selectedIso === slot.iso
+                          ? 'bg-sky-500/10 border-sky-500 text-sky-300 ring-1 ring-sky-500'
+                          : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                      }`}
+                    >
+                      {slot.label}
+                      {!employeeId && slot.consultants.length > 0 && (
+                        <span className="block text-[10px] font-normal text-slate-400 mt-0.5 truncate">{slot.consultants.join(', ')}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-400">{availability?.closed ? 'The business is closed on this date.' : 'There are no free times on this date.'}</p>
+              )}
+            </section>
+          </div>
+
+          {/* Right column: Service/Consultant + Details + Save */}
+          <div className="space-y-5">
+            {consultantInfo.active && (
+              <section className="space-y-2.5" aria-labelledby="step-who">
+                <h2 id="step-who" className="text-xs font-bold uppercase tracking-wider text-slate-400">Service and consultant</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label htmlFor="booking-category" className="text-xs text-slate-400 font-semibold">Service</label>
+                    <select
+                      id="booking-category"
+                      value={categoryId}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setCategoryId(next);
+                        // Keep the chosen consultant only if they offer the new service.
+                        const stillOffered = consultantInfo.consultants.find((c) => c.id === employeeId)?.categoryIds.includes(next) ?? false;
+                        if (next && !stillOffered) setEmployeeId('');
+                      }}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+                    >
+                      <option value="">Any service</option>
+                      {consultantInfo.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="booking-consultant" className="text-xs text-slate-400 font-semibold">Consultant</label>
+                    <select
+                      id="booking-consultant"
+                      value={employeeId}
+                      onChange={(e) => setEmployeeId(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+                    >
+                      <option value="">Anyone free</option>
+                      {offered.map((c) => <option key={c.id} value={c.id}>{c.fullName}{c.title ? ` (${c.title})` : ''}</option>)}
+                    </select>
+                  </div>
+                </div>
+                {!employeeId && <p className="text-xs text-slate-400">With "Anyone free", the system picks a free consultant when you save.</p>}
+              </section>
+            )}
+
+            <section className="space-y-3" aria-labelledby="step-details">
+              <h2 id="step-details" className="text-xs font-bold uppercase tracking-wider text-slate-400">3. {vocabulary.customerLabel} details</h2>
+
+              {submitError && (
+                <div role="alert" className="bg-rose-500/10 border border-rose-500/20 text-rose-300 p-3 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="booking-name" className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" aria-hidden="true" /> Full name *
+                  </label>
+                  <input
+                    id="booking-name"
+                    type="text"
+                    required
+                    aria-invalid={Boolean(nameError)}
+                    placeholder="Full name"
+                    value={customerName}
+                    onChange={(e) => {
+                      setNameTouched(true);
+                      setCustomerName(e.target.value);
+                    }}
+                    onBlur={() => setNameTouched(true)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/50 aria-invalid:border-rose-500"
+                  />
+                  {nameError && <p role="alert" className="text-xs text-rose-300">{nameError}</p>}
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="booking-phone" className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5" aria-hidden="true" /> Phone number *
+                  </label>
+                  <input
+                    id="booking-phone"
+                    type="tel"
+                    required
+                    aria-invalid={Boolean(phoneError)}
+                    placeholder="Phone number"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/50 aria-invalid:border-rose-500"
+                  />
+                  {phoneError && <p role="alert" className="text-xs text-rose-300">{phoneError}</p>}
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label htmlFor="booking-email" className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Email (optional)
+                  </label>
+                  <input
+                    id="booking-email"
+                    type="email"
+                    aria-invalid={Boolean(emailError)}
+                    placeholder="Email address"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/50 aria-invalid:border-rose-500"
+                  />
+                  {emailError && <p role="alert" className="text-xs text-rose-300">{emailError}</p>}
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="booking-consultant" className="text-xs text-slate-400 font-semibold">Consultant</label>
-                <select
-                  id="booking-consultant"
-                  value={employeeId}
-                  onChange={(e) => setEmployeeId(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100"
-                >
-                  <option value="">Anyone free</option>
-                  {offered.map((c) => <option key={c.id} value={c.id}>{c.fullName}{c.title ? ` (${c.title})` : ''}</option>)}
-                </select>
-              </div>
-            </div>
-            {!employeeId && <p className="text-xs text-slate-400">With "Anyone free", the system picks a free consultant when you save.</p>}
-          </section>
-        )}
+            </section>
 
-        <section className="space-y-3" aria-labelledby="step-date">
-          <h2 id="step-date" className="text-xs font-bold uppercase tracking-wider text-slate-400">1. Date</h2>
-          <label htmlFor="booking-date" className="sr-only">Date</label>
-          <input
-            id="booking-date"
-            type="date"
-            value={date}
-            min={todayKey(timeZone)}
-            onChange={(e) => setPickedDate(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-sky-500/50"
-          />
-        </section>
-
-        <section className="space-y-3" aria-labelledby="step-time">
-          <h2 id="step-time" className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Clock className="w-4 h-4 text-sky-400" aria-hidden="true" /> 2. Free times
-          </h2>
-
-          {slotsLoading ? (
-            <p role="status" className="text-sm text-slate-400">Loading the free times…</p>
-          ) : slotsError ? (
-            <div role="alert" className="bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl p-4 text-sm space-y-2">
-              <p>{slotsError}</p>
-              <button type="button" onClick={loadSlots} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">
-                Try again
+            <div className="space-y-2 pt-1">
+              <button
+                type="submit"
+                disabled={submitting || Boolean(blockedReason)}
+                className="w-full py-3 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {submitting ? 'Saving…' : 'Save appointment'}
               </button>
-            </div>
-          ) : availability?.unavailable ? (
-            <div role="alert" className="bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl p-4 text-sm space-y-2">
-              <p>The calendar cannot be checked right now, so no times can be shown.</p>
-              <button type="button" onClick={loadSlots} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">
-                Try again
-              </button>
-            </div>
-          ) : availability && availability.slots.length > 0 ? (
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-              {availability.slots.map((slot) => (
-                <button
-                  type="button"
-                  key={slot.iso}
-                  aria-pressed={selectedIso === slot.iso}
-                  onClick={() => setSelectedIso(slot.iso)}
-                  className={`px-3 py-2.5 rounded-xl border text-xs font-semibold transition-colors ${
-                    selectedIso === slot.iso
-                      ? 'bg-sky-500/10 border-sky-500 text-sky-300 ring-1 ring-sky-500'
-                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
-                  }`}
-                >
-                  {slot.label}
-                  {!employeeId && slot.consultants.length > 0 && (
-                    <span className="block text-[10px] font-normal text-slate-400 mt-0.5">{slot.consultants.join(', ')}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-400">{availability?.closed ? 'The business is closed on this date.' : 'There are no free times on this date.'}</p>
-          )}
-        </section>
-
-        <section className="space-y-4" aria-labelledby="step-details">
-          <h2 id="step-details" className="text-xs font-bold uppercase tracking-wider text-slate-400">3. {vocabulary.customerLabel} details</h2>
-
-          {submitError && (
-            <div role="alert" className="bg-rose-500/10 border border-rose-500/20 text-rose-300 p-4 rounded-xl text-xs font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{submitError}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="booking-name" className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5" aria-hidden="true" /> Full name
-              </label>
-              <input
-                id="booking-name"
-                type="text"
-                required
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-sky-500/50"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="booking-phone" className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5" aria-hidden="true" /> Phone number
-              </label>
-              <input
-                id="booking-phone"
-                type="tel"
-                required
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-sky-500/50"
-              />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="booking-email" className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Email (optional)
-              </label>
-              <input
-                id="booking-email"
-                type="email"
-                value={customerEmail}
-                onChange={(e) => setCustomerEmail(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-sky-500/50"
-              />
+              {!submitting && blockedReason && (
+                <p className="text-xs text-slate-400">{blockedReason}</p>
+              )}
             </div>
           </div>
-        </section>
-
-        <button
-          type="submit"
-          disabled={submitting || !selectedIso}
-          className="w-full py-3.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {submitting ? 'Saving…' : 'Save appointment'}
-        </button>
+        </div>
       </form>
     </div>
   );

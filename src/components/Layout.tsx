@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useVocabulary } from '../services/vocabulary';
 import { can, getSessionUser } from '../services/session';
-import { LayoutDashboard, Calendar, PhoneCall, LogOut, CalendarCheck, BarChart3, Settings, ChevronDown, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Calendar, PhoneCall, LogOut, CalendarCheck, BarChart3, Settings, ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
 import { SETUP_SECTIONS, isSetupTab } from '../pages/setup/sections';
 
 interface LayoutProps {
@@ -33,32 +33,67 @@ export const Layout: React.FC<LayoutProps> = ({
   const setupItems = SETUP_SECTIONS.filter((section) => section.permissions.some((permission) => can(permission)));
   const setupActive = isSetupTab(activeTab);
   const [setupOpen, setSetupOpen] = useState(setupActive);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const toggleSetup = () => {
     if (!setupOpen && !setupActive && setupItems[0]) setActiveTab(setupItems[0].tab);
     setSetupOpen(!setupOpen);
   };
 
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileNavOpen]);
 
-
+  const navigate = (tab: string) => {
+    setActiveTab(tab);
+    setMobileNavOpen(false);
+  };
 
   return (
     <div className="flex min-h-screen bg-slate-950 text-slate-100 font-sans">
+      {/* Mobile backdrop */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between">
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         <div>
           {/* Logo Brand */}
-          <div className="p-6 border-b border-slate-800 flex items-center space-x-3">
-            <div className="bg-sky-500/10 p-2 rounded-lg text-sky-400">
-              <CalendarCheck className="w-6 h-6" />
+          <div className="p-6 border-b border-slate-800 flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="bg-sky-500/10 p-2 rounded-lg text-sky-400">
+                <CalendarCheck className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <div>
+                <h1 className="font-bold text-lg leading-none tracking-wide bg-gradient-to-r from-sky-400 to-cyan-400 bg-clip-text text-transparent">
+                  VoiceAgent
+                </h1>
+                <span className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">
+                  SaaS Booking
+                </span>
+              </div>
             </div>
-            <div>
-              <h1 className="font-bold text-lg leading-none tracking-wide bg-gradient-to-r from-sky-400 to-cyan-400 bg-clip-text text-transparent">
-                VoiceAgent
-              </h1>
-              <span className="text-[10px] text-slate-500 font-semibold tracking-wider uppercase">
-                SaaS Booking
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
           </div>
 
           {/* Navigation Links */}
@@ -68,15 +103,16 @@ export const Layout: React.FC<LayoutProps> = ({
               const isActive = activeTab === item.id;
               return (
                 <button
+                  type="button"
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigate(item.id)}
                   className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
                     isActive
                       ? 'bg-gradient-to-r from-sky-500/20 to-cyan-500/10 text-sky-400 border-l-2 border-sky-400'
                       : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className="w-5 h-5" aria-hidden="true" />
                   <span>{item.name}</span>
                 </button>
               );
@@ -107,7 +143,7 @@ export const Layout: React.FC<LayoutProps> = ({
                         <li key={section.id}>
                           <button
                             type="button"
-                            onClick={() => setActiveTab(section.tab)}
+                            onClick={() => navigate(section.tab)}
                             aria-current={active ? 'page' : undefined}
                             className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                               active ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-800/60 hover:text-slate-100'
@@ -129,38 +165,48 @@ export const Layout: React.FC<LayoutProps> = ({
         {/* Footer Tenant context & Logout */}
         <div className="p-4 border-t border-slate-800 space-y-4">
           <div className="px-4 py-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
-            <p className="text-xs text-slate-500 font-semibold tracking-wider uppercase">Business</p>
+            <p className="text-xs text-slate-400 font-semibold tracking-wider uppercase">Business</p>
             <p className="text-sm font-medium text-slate-200 truncate mt-1">
               {tenantName ?? (businessError ? 'Could not load' : 'Loading…')}
             </p>
             {user && (
-              <p className="text-xs text-slate-500 truncate mt-1" title={user.email}>
+              <p className="text-xs text-slate-400 truncate mt-1" title={user.email}>
                 {user.name || user.email} · {user.roleName.toLowerCase()}
               </p>
             )}
           </div>
           <button
+            type="button"
             onClick={onLogout}
             className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-950/20 hover:text-rose-300 transition-colors"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-5 h-5" aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
       {/* Main View Container */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* Header */}
-        <header className="h-16 bg-slate-900/60 backdrop-blur-md border-b border-slate-800 flex items-center justify-between px-8">
-          <h2 className="text-xl font-bold tracking-wide">
+        <header className="h-16 bg-slate-900/60 backdrop-blur-md border-b border-slate-800 flex items-center gap-3 px-4 sm:px-8">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+            className="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+          </button>
+          <h2 className="text-xl font-bold tracking-wide truncate">
             {setupActive ? `Setup: ${SETUP_SECTIONS.find((section) => section.tab === activeTab)?.name ?? ''}` : menuItems.find((item) => item.id === activeTab)?.name || 'Dashboard'}
           </h2>
           {/* No "agent active" light: the app has no real way to know that, so it shows nothing. */}
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-8 bg-slate-950/50">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-950/50">
           <div className="max-w-7xl mx-auto">{children}</div>
         </main>
       </div>

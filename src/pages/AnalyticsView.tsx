@@ -123,12 +123,11 @@ export const AnalyticsView: React.FC = () => {
 
   return (
     <div className="space-y-8 font-sans">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 mb-2">
-          <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" /> Analytics
-        </span>
-        <h1 className="text-2xl font-extrabold text-slate-100">Analytics</h1>
-        <p className="text-xs text-slate-400 mt-1">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex items-center gap-3">
+        <div className="p-2 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 shrink-0">
+          <BarChart3 className="w-5 h-5" aria-hidden="true" />
+        </div>
+        <p className="text-sm text-slate-300">
           Counts come straight from your scheduled appointments and your latest 30 calls. Nothing is estimated.
         </p>
       </div>
