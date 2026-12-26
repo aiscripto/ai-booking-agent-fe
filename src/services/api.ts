@@ -269,6 +269,28 @@ export interface ConsultantsInfo {
 /** tenant = its own Google account, shared = the server's shared account, none = no Google account. */
 export type GoogleSource = 'tenant' | 'shared' | 'none';
 
+export interface CalendarFeedLink {
+  label: string;
+  employeeId: string | null;
+  icsUrl: string;
+  webUrl: string;
+}
+
+export interface PublicCalendarSchedule {
+  businessName: string;
+  scopeName: string;
+  date: string;
+  timeZone: string;
+  appointments: Array<{
+    id: string;
+    startIso: string;
+    endIso: string;
+    status: string;
+    consultantName: string | null;
+    serviceName: string | null;
+  }>;
+}
+
 export const api = {
   // ── Sign-in ───────────────────────────────────────────────────────────────
 
@@ -416,6 +438,24 @@ export const api = {
       throw new Error(result.message);
     }
     return result.authUrl;
+  },
+
+  /**
+   * Copyable .ics subscription links and read-only web calendar share links for this tenant.
+   */
+  async getCalendarFeedLinks(): Promise<CalendarFeedLink[]> {
+    const res = await request(`${API_BASE_URL}/calendar/feed-links`);
+    const data = await unwrap<{ links: CalendarFeedLink[] }>(res);
+    return data.links;
+  },
+
+  /**
+   * Read-only public schedule for one day (protected by HMAC-signed share token, no customer PII).
+   */
+  async getPublicCalendar(token: string, date?: string): Promise<PublicCalendarSchedule> {
+    const query = date ? `?date=${encodeURIComponent(date)}` : '';
+    const res = await fetch(`${API_BASE_URL}/calendar/public/${encodeURIComponent(token)}${query}`);
+    return unwrap<PublicCalendarSchedule>(res);
   },
 
   /**

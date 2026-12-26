@@ -8,13 +8,28 @@ import { NewBookingPage } from './pages/NewBookingPage';
 import { AnalyticsView } from './pages/AnalyticsView';
 import { SetupView } from './pages/setup/SetupView';
 import { SETUP_SECTIONS } from './pages/setup/sections';
+import { PublicCalendarPage } from './pages/PublicCalendarPage';
 import { api } from './services/api';
 import { AUTH_EXPIRED_EVENT } from './services/session';
 
+function readShareToken(): string | null {
+  const hash = window.location.hash;
+  if (!hash.startsWith('#calendar-share=')) return null;
+  const value = hash.slice('#calendar-share='.length).trim();
+  return value || null;
+}
+
 function App() {
+  const [shareToken, setShareToken] = useState<string | null>(() => readShareToken());
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    const onHash = () => setShareToken(readShareToken());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     // Nothing is kept in the browser's storage. If the refresh cookie is still valid the server
@@ -49,6 +64,10 @@ function App() {
     await api.logout();
     setIsLoggedIn(false);
   };
+
+  if (shareToken) {
+    return <PublicCalendarPage token={shareToken} />;
+  }
 
   if (checkingAuth) {
     return (

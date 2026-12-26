@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Share2 } from 'lucide-react';
+import { ShareCalendarModal } from '../components/ShareCalendarModal';
 import { api } from '../services/api';
 import type { Appointment, AvailableSlots } from '../services/api';
 import { useVocabulary } from '../services/vocabulary';
@@ -58,6 +59,7 @@ export const CalendarView: React.FC = () => {
 
   const [booking, setBooking] = useState<{ time: string; consultantId: string | null } | null>(null);
   const [details, setDetails] = useState<Appointment | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const consultantsReady = !consultantInfo.loading;
 
@@ -319,6 +321,10 @@ export const CalendarView: React.FC = () => {
               {formatDateLong(selectedDate)}
               {loading && <span className="ml-3 text-xs font-normal text-sky-300 animate-pulse">Loading…</span>}
             </h2>
+            <Button kind="secondary" onClick={() => setShareOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs">
+              <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+              Share / Subscribe
+            </Button>
             {consultantInfo.active && !ownOnly && (
               <div className="flex items-center gap-2">
                 <label htmlFor="calendar-scope" className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Consultant</label>
@@ -421,6 +427,8 @@ export const CalendarView: React.FC = () => {
           }}
         />
       )}
+
+      {shareOpen && <ShareCalendarModal onClose={() => setShareOpen(false)} />}
     </div>
   );
 };
