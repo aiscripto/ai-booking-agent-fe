@@ -122,38 +122,38 @@ export const AnalyticsView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8 font-sans">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex items-center gap-3">
-        <div className="p-2 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 shrink-0">
-          <BarChart3 className="w-5 h-5" aria-hidden="true" />
+    <div className="space-y-5 font-sans">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl px-5 py-4 flex items-center gap-3">
+        <div className="p-2 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400 shrink-0">
+          <BarChart3 className="w-4 h-4" aria-hidden="true" />
         </div>
         <p className="text-sm text-slate-300">
           Counts come straight from your scheduled appointments and your latest 30 calls. Nothing is estimated.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <div key={card.title} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg">
+            <div key={card.title} className="bg-slate-900 border border-slate-800 rounded-xl p-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{card.title}</span>
-                <div className="p-2.5 rounded-xl border text-sky-400 bg-sky-500/10 border-sky-500/20">
-                  <Icon className="w-5 h-5" aria-hidden="true" />
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{card.title}</span>
+                <div className="p-2 rounded-lg border text-sky-400 bg-sky-500/10 border-sky-500/20">
+                  <Icon className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
-              <div className="mt-4">
-                <div className="text-3xl font-extrabold text-slate-100">{card.value}</div>
-                <div className="text-xs text-slate-400 font-medium mt-1">{card.note}</div>
+              <div className="mt-3">
+                <div className="text-2xl font-bold tabular-nums text-slate-100">{card.value}</div>
+                <div className="text-xs text-slate-400 mt-1">{card.note}</div>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-5">
           <div className="border-b border-slate-800 pb-4">
             <h2 className="font-bold text-slate-100 text-base">Scheduled appointments by hour of the day</h2>
             <p className="text-xs text-slate-400 mt-0.5">Hours are shown in {timeZone}.</p>
@@ -183,7 +183,7 @@ export const AnalyticsView: React.FC = () => {
           )}
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-5">
           <div className="border-b border-slate-800 pb-4">
             <h2 className="font-bold text-slate-100 text-base">Latest calls by result</h2>
             <p className="text-xs text-slate-400 mt-0.5">From the latest {Math.min(calls.length, 30)} calls.</p>

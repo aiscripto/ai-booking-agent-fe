@@ -32,21 +32,17 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden font-sans">
-      {/* Decorative Blur Orbs */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl" />
-
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 font-sans">
       {/* Login Card */}
-      <div className="card w-full max-w-md p-8 rounded-2xl border border-slate-800 bg-slate-900/65 backdrop-blur-md shadow-2xl relative z-10">
-        <div className="text-center mb-8">
-          <div className="inline-flex bg-sky-500/10 p-3 rounded-2xl text-sky-400 mb-4 border border-sky-500/10">
-            <CalendarCheck className="w-8 h-8" />
+      <div className="w-full max-w-md p-8 rounded-2xl border border-slate-800 bg-slate-900">
+        <div className="text-center mb-7">
+          <div className="inline-flex bg-sky-500/10 p-3 rounded-xl text-sky-400 mb-4 border border-sky-500/20">
+            <CalendarCheck className="w-7 h-7" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-sky-400 to-cyan-400 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-100">
             Voice Agent Booking
           </h1>
-          <p className="text-slate-400 text-sm mt-2 font-medium">
+          <p className="text-slate-400 text-sm mt-1.5">
             Sign in to manage your appointments & call logs
           </p>
         </div>
@@ -102,7 +98,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-slate-950 font-bold rounded-xl text-sm shadow-lg hover:shadow-sky-500/10 transition-all duration-200"
+            className="w-full py-3 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-xl text-sm transition-colors disabled:opacity-60"
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>

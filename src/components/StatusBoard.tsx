@@ -73,8 +73,8 @@ export const StatusBoard: React.FC<StatusBoardProps> = ({
       case 'IN_PROGRESS':
       case 'IN_CONSULTATION':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 animate-pulse">
-            <PlayCircle className="w-3.5 h-3.5" /> {vocabulary.statusInProgress}
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">
+            <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" /> {vocabulary.statusInProgress}
           </span>
         );
       case 'COMPLETED':
@@ -121,7 +121,7 @@ export const StatusBoard: React.FC<StatusBoardProps> = ({
     : bookings.filter((b) => b.status.toUpperCase() === filterStatus);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
       {/* Header & Filter Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
         <div>

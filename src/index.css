@@ -1,30 +1,96 @@
 @import "tailwindcss";
 
-body {
-  @apply bg-slate-950 text-slate-100 antialiased;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+/*
+ * Design System Tokens — "Obsidian Desk + Precision Teal"
+ * Calibrated for long front-desk shifts: calm, low-glare neutral surfaces
+ * with high-contrast text (WCAG AA/AAA) and a trustworthy teal primary accent.
+ */
+@theme {
+  /* Refined neutral surface ramp (replaces harsh cold blue-black slate) */
+  --color-slate-950: #0b0f14; /* canvas */
+  --color-slate-900: #11161d; /* primary surface / cards / sidebar */
+  --color-slate-800: #1e2733; /* hairline borders & elevated controls */
+  --color-slate-700: #2d3a4b; /* input borders & active dividers */
+  --color-slate-600: #46556a; /* muted icons & disabled borders */
+  --color-slate-500: #6b7c93; /* decorative / large labels only */
+  --color-slate-400: #9aa8b8; /* secondary text (>= 6.5:1 on surface) */
+  --color-slate-300: #c3cedb; /* body / table text */
+  --color-slate-200: #e0e7ef; /* emphasized text */
+  --color-slate-100: #f1f5f9; /* headings & primary text */
+
+  /* Primary brand accent — Precision Teal (trustworthy for healthcare & SaaS ops) */
+  --color-sky-300: #5eead4;
+  --color-sky-400: #2dd4bf;
+  --color-sky-500: #14b8a6;
+  --color-sky-600: #0d9488;
+  --color-sky-700: #0f766e;
+  --color-sky-900: #134e4a;
+  --color-sky-950: #042f2e;
+
+  /* Secondary accent — Calm Steel Blue (paired cleanly with teal) */
+  --color-cyan-300: #7dd3fc;
+  --color-cyan-400: #38bdf8;
+  --color-cyan-500: #0ea5e9;
+  --color-cyan-950: #082f49;
 }
 
-/* Glassmorphism utility */
+:root {
+  color-scheme: dark;
+  --surface-canvas: #0b0f14;
+  --surface-panel: #11161d;
+  --surface-elevated: #18202a;
+  --border-subtle: #1e2733;
+  --border-strong: #2d3a4b;
+  --accent-primary: #14b8a6;
+  --accent-hover: #2dd4bf;
+  --accent-ink: #042f2e;
+}
+
+@layer base {
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--color-slate-100);
+    @apply antialiased;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(45 212 191 / 0.85);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgb(20 184 166 / 0.3);
+    color: #f8fafc;
+  }
+}
+
+/* Tabular figures for KPI counters, times, and table numbers */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle glass utility for elevated overlays */
 .glass {
-  background: rgba(30, 41, 59, 0.55);
+  background: rgba(17, 22, 29, 0.78);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(154, 168, 184, 0.14);
 }
 
-/* Custom scrollbar for premium aesthetic */
+/* Crisp dark scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #0b0f14;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
+  background: #1e2733;
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #2d3a4b;
 }

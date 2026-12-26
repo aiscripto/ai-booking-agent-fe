@@ -6,7 +6,7 @@ import { StatusBoard } from '../components/StatusBoard';
 import type { BookingItem } from '../components/StatusBoard';
 import { CallTranscriptDrawer } from '../components/CallTranscriptDrawer';
 import { can, isOwnOnly } from '../services/session';
-import { Calendar, Phone, CheckCircle, AlertCircle, Link, Layers } from 'lucide-react';
+import { Calendar, Phone, CheckCircle, AlertCircle, Link, Layers, Plus } from 'lucide-react';
 
 interface DashboardProps {
   setActiveTab: (tab: string) => void;
@@ -14,7 +14,7 @@ interface DashboardProps {
 
 const errorText = (err: unknown, fallback: string): string => (err instanceof Error && err.message ? err.message : fallback);
 
-export const Dashboard: React.FC<DashboardProps> = () => {
+export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
   const { vocabulary, industry, timeZone } = useVocabulary();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [callLogs, setCallLogs] = useState<CallLog[]>([]);
@@ -108,79 +108,97 @@ export const Dashboard: React.FC<DashboardProps> = () => {
   const calendar = googleSource ? calendarState[googleSource] : null;
 
   return (
-    <div className="space-y-8 font-sans">
-      {industry && (
-        <div className="flex items-center justify-between bg-slate-900 border border-slate-800 p-4 rounded-xl shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-sky-500/10 border border-sky-500/20 text-sky-400 rounded-lg">
-              <Layers className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wide">
-                Industry: <span className="text-sky-400">{industry}</span>
-              </h2>
-              <p className="text-xs text-slate-400">
-                Labels used: {vocabulary.resourceLabel} • {vocabulary.customerLabel} • {vocabulary.serviceLabel}
-              </p>
-            </div>
-          </div>
+    <div className="space-y-5 font-sans">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {industry && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300">
+              <Layers className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+              <span>{industry}</span>
+              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-slate-400">{vocabulary.resourceLabel} / {vocabulary.customerLabel}</span>
+            </span>
+          )}
+          {isOwnOnly() && (
+            <span className="text-xs text-slate-300 bg-slate-900 border border-slate-800 rounded-md px-2.5 py-1">
+              Showing only your own appointments
+            </span>
+          )}
         </div>
-      )}
 
-      {isOwnOnly() && (
-        <p className="text-sm text-slate-300 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5">
-          You see only your own appointments.
-        </p>
-      )}
+        <div className="flex items-center gap-2">
+          {can('appointments.view') && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('calendar')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold transition-colors"
+            >
+              <Calendar className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+              <span>Open calendar</span>
+            </button>
+          )}
+          {can('appointments.create') && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('book-online')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>New booking</span>
+            </button>
+          )}
+        </div>
+      </div>
 
-      <div className={`grid grid-cols-1 ${can('calls.view') ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-6`}>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex items-center space-x-5 shadow-lg">
-          <div className="bg-sky-500/10 p-4 rounded-xl text-sky-400">
-            <Calendar className="w-6 h-6" aria-hidden="true" />
+      <div className={`grid grid-cols-1 ${can('calls.view') ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center space-x-4">
+          <div className="bg-sky-500/10 border border-sky-500/20 p-3 rounded-lg text-sky-400">
+            <Calendar className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Scheduled appointments</p>
-            <p className="text-3xl font-extrabold mt-1">{appointments.length}</p>
+            <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Scheduled appointments</p>
+            <p className="text-2xl font-bold tabular-nums text-slate-100 mt-0.5">{appointments.length}</p>
           </div>
         </div>
 
         {can('calls.view') && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex items-center space-x-5 shadow-lg">
-          <div className="bg-cyan-500/10 p-4 rounded-xl text-cyan-400">
-            <Phone className="w-6 h-6" aria-hidden="true" />
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center space-x-4">
+          <div className="bg-cyan-500/10 border border-cyan-500/20 p-3 rounded-lg text-cyan-400">
+            <Phone className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Latest calls</p>
-            <p className="text-3xl font-extrabold mt-1">{callLogs.length}</p>
-            <p className="text-xs text-slate-400 mt-0.5">Up to the latest 30</p>
+            <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Latest calls</p>
+            <p className="text-2xl font-bold tabular-nums text-slate-100 mt-0.5">{callLogs.length}</p>
+            <p className="text-xs text-slate-400">Up to the latest 30</p>
           </div>
         </div>
         )}
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-5">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center space-x-4">
               <div
-                className={`p-4 rounded-xl ${
+                className={`p-3 rounded-lg border ${
                   calendar === null
-                    ? 'bg-slate-800 text-slate-400'
+                    ? 'bg-slate-800 border-slate-700 text-slate-400'
                     : calendar.ok
-                      ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'bg-amber-500/10 text-amber-400'
+                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                      : 'bg-amber-500/10 border-amber-500/20 text-amber-400'
                 }`}
               >
-                {calendar?.ok ? <CheckCircle className="w-6 h-6" aria-hidden="true" /> : <AlertCircle className="w-6 h-6" aria-hidden="true" />}
+                {calendar?.ok ? <CheckCircle className="w-5 h-5" aria-hidden="true" /> : <AlertCircle className="w-5 h-5" aria-hidden="true" />}
               </div>
               <div>
-                <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Google Calendar</p>
-                <p className="text-sm font-bold mt-1 text-slate-200">{calendar ? calendar.label : 'Status unknown'}</p>
+                <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Google Calendar</p>
+                <p className="text-sm font-semibold mt-0.5 text-slate-100">{calendar ? calendar.label : 'Status unknown'}</p>
               </div>
             </div>
             {googleSource !== 'tenant' && can('settings.business') && (
               <button
+                type="button"
                 onClick={handleConnectCalendar}
                 disabled={googleAuthLoading}
-                className="flex items-center space-x-1.5 px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs rounded-lg transition-colors disabled:opacity-60"
+                className="flex items-center space-x-1.5 px-3 py-1.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs rounded-lg transition-colors disabled:opacity-60"
               >
                 <Link className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{googleAuthLoading ? 'Opening…' : 'Connect'}</span>
@@ -189,7 +207,7 @@ export const Dashboard: React.FC<DashboardProps> = () => {
           </div>
           <p className="text-xs text-slate-400">{calendar ? calendar.detail : 'The calendar status could not be read.'}</p>
           {googleError && (
-            <p role="alert" className="text-xs text-rose-400">
+            <p role="alert" className="text-xs text-rose-300">
               {googleError}
             </p>
           )}
