@@ -92,8 +92,8 @@ export const SetupView: React.FC<{ section: SectionId }> = ({ section: sectionId
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-lg font-bold text-slate-100">{section.name}</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">Setup</span>
+                <h2 className="text-lg font-bold text-slate-100">{section.name}</h2>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">Setup</span>
               </div>
               <p className="text-sm text-slate-300">{section.description}</p>
             </div>

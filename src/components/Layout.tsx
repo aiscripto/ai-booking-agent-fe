@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useVocabulary } from '../services/vocabulary';
 import { can, getSessionUser } from '../services/session';
-import { LayoutDashboard, Calendar, PhoneCall, LogOut, CalendarCheck, BarChart3, Settings, ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Calendar, PhoneCall, LogOut, CalendarCheck, BarChart3, Settings, ChevronDown, ChevronRight, Menu, X, Sun, Moon } from 'lucide-react';
 import { SETUP_SECTIONS, isSetupTab } from '../pages/setup/sections';
+import { applyTheme, getSavedTheme } from '../services/theme';
+import type { ThemeMode } from '../services/theme';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -35,9 +37,15 @@ export const Layout: React.FC<LayoutProps> = ({
   const setupActive = isSetupTab(activeTab);
   const [setupOpen, setSetupOpen] = useState(setupActive);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>(() => getSavedTheme());
   const toggleSetup = () => {
     if (!setupOpen && !setupActive && setupItems[0]) setActiveTab(setupItems[0].tab);
     setSetupOpen(!setupOpen);
+  };
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next);
   };
 
   useEffect(() => {
@@ -59,7 +67,7 @@ export const Layout: React.FC<LayoutProps> = ({
       {/* Mobile backdrop */}
       {mobileNavOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden"
           onClick={() => setMobileNavOpen(false)}
           aria-hidden="true"
         />
@@ -67,7 +75,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-60 bg-slate-900 border-r border-slate-800 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -79,10 +87,10 @@ export const Layout: React.FC<LayoutProps> = ({
                 <CalendarCheck className="w-6 h-6" aria-hidden="true" />
               </div>
               <div>
-                <h1 className="font-bold text-base leading-none tracking-tight text-slate-100">
+                <p className="font-bold text-base leading-none tracking-tight text-slate-100">
                   VoiceAgent
-                </h1>
-                <span className="text-[10px] text-slate-400 font-medium tracking-wider uppercase">
+                </p>
+                <span className="text-xs text-slate-400 font-medium">
                   Booking Desk
                 </span>
               </div>
@@ -163,25 +171,37 @@ export const Layout: React.FC<LayoutProps> = ({
           </nav>
         </div>
 
-        {/* Footer Tenant context & Logout */}
-        <div className="p-4 border-t border-slate-800 space-y-4">
-          <div className="px-4 py-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+        {/* Footer Tenant context, Theme toggle & Logout */}
+        <div className="p-4 border-t border-slate-800 space-y-2.5">
+          <div className="px-3.5 py-2.5 bg-slate-950 rounded-xl border border-slate-800">
             <p className="text-xs text-slate-400 font-semibold tracking-wider uppercase">Business</p>
-            <p className="text-sm font-medium text-slate-200 truncate mt-1">
+            <p className="text-sm font-medium text-slate-100 truncate mt-0.5">
               {tenantName ?? (businessError ? 'Could not load' : 'Loading…')}
             </p>
             {user && (
-              <p className="text-xs text-slate-400 truncate mt-1" title={user.email}>
+              <p className="text-xs text-slate-400 truncate mt-0.5" title={user.email}>
                 {user.name || user.email} · {user.roleName.toLowerCase()}
               </p>
             )}
           </div>
           <button
             type="button"
-            onClick={onLogout}
-            className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-950/20 hover:text-rose-300 transition-colors"
+            onClick={toggleTheme}
+            className="w-full flex items-center space-x-3 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-slate-100 transition-colors"
           >
-            <LogOut className="w-5 h-5" aria-hidden="true" />
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+            ) : (
+              <Moon className="w-4 h-4 text-sky-400" aria-hidden="true" />
+            )}
+            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="w-full flex items-center space-x-3 px-3.5 py-2 rounded-lg text-sm font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -196,13 +216,13 @@ export const Layout: React.FC<LayoutProps> = ({
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open navigation menu"
             aria-expanded={mobileNavOpen}
-            className="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
+            className="lg:hidden p-2 rounded-lg text-slate-300 hover:text-slate-100 hover:bg-slate-800"
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
-          <h2 className="text-base font-semibold tracking-tight text-slate-100 truncate">
+          <h1 className="text-base font-semibold tracking-tight text-slate-100 truncate">
             {setupActive ? `Setup: ${SETUP_SECTIONS.find((section) => section.tab === activeTab)?.name ?? ''}` : menuItems.find((item) => item.id === activeTab)?.name || 'Dashboard'}
-          </h2>
+          </h1>
           {/* No "agent active" light: the app has no real way to know that, so it shows nothing. */}
         </header>
 

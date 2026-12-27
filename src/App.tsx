@@ -9,6 +9,7 @@ import { AnalyticsView } from './pages/AnalyticsView';
 import { SetupView } from './pages/setup/SetupView';
 import { SETUP_SECTIONS } from './pages/setup/sections';
 import { PublicCalendarPage } from './pages/PublicCalendarPage';
+import type { Appointment } from './services/api';
 import { api } from './services/api';
 import { AUTH_EXPIRED_EVENT } from './services/session';
 
@@ -23,6 +24,11 @@ function App() {
   const [shareToken, setShareToken] = useState<string | null>(() => readShareToken());
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [calendarTarget, setCalendarTarget] = useState<{ appointment: Appointment; date: string } | null>(null);
+  const navigate = (tab: string) => {
+    setCalendarTarget(null);
+    setActiveTab(tab);
+  };
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
@@ -55,13 +61,14 @@ function App() {
 
   useEffect(() => {
     // The API client raises this when the server rejects the token (expired or user disabled).
-    const onExpired = () => setIsLoggedIn(false);
+    const onExpired = () => { navigate('dashboard'); setIsLoggedIn(false); };
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
   }, []);
 
   const handleLogout = async () => {
     await api.logout();
+    navigate('dashboard');
     setIsLoggedIn(false);
   };
 
@@ -84,14 +91,17 @@ function App() {
   return (
     <Layout
       activeTab={activeTab}
-      setActiveTab={setActiveTab}
+      setActiveTab={navigate}
       onLogout={handleLogout}
     >
-      {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
-      {activeTab === 'booking-overview' && <BookingOverview setActiveTab={setActiveTab} />}
-      {activeTab === 'calendar' && <CalendarView />}
+      {activeTab === 'dashboard' && <Dashboard setActiveTab={navigate} />}
+      {activeTab === 'booking-overview' && <BookingOverview setActiveTab={navigate} />}
+      {activeTab === 'calendar' && <CalendarView initialTarget={calendarTarget} />}
       {activeTab === 'logs' && <CallLogsView />}
-      {activeTab === 'book-online' && <NewBookingPage />}
+      {activeTab === 'book-online' && <NewBookingPage onViewCalendar={(appointment, date) => {
+        setCalendarTarget({ appointment, date });
+        setActiveTab('calendar');
+      }} />}
       {activeTab === 'analytics' && <AnalyticsView />}
       {SETUP_SECTIONS.filter((s) => s.tab === activeTab).map((s) => (
         <SetupView key={s.tab} section={s.id} />

@@ -1,69 +1,180 @@
 @import "tailwindcss";
 
 /*
- * Design System Tokens — "Obsidian Desk + Precision Teal"
- * Calibrated for long front-desk shifts: calm, low-glare neutral surfaces
- * with high-contrast text (WCAG AA/AAA) and a trustworthy teal primary accent.
+ * Design System — "Daylight Desk: Clinical Slate & Indigo"
+ * Default: Crisp Light Mode calibrated for brightly lit front desks.
+ * Optional Dark Mode: Activated via <html data-theme="dark">.
+ *
+ * All surface, brand, and status tokens meet WCAG AA/AAA contrast (>= 4.5:1)
+ * in both modes, with strict separation between Brand/Booked (Indigo),
+ * Free/Success (Emerald), Warning (Amber), and Error/Cancelled (Rose).
  */
 @theme {
-  /* Refined neutral surface ramp (replaces harsh cold blue-black slate) */
-  --color-slate-950: #0b0f14; /* canvas */
-  --color-slate-900: #11161d; /* primary surface / cards / sidebar */
-  --color-slate-800: #1e2733; /* hairline borders & elevated controls */
-  --color-slate-700: #2d3a4b; /* input borders & active dividers */
-  --color-slate-600: #46556a; /* muted icons & disabled borders */
-  --color-slate-500: #6b7c93; /* decorative / large labels only */
-  --color-slate-400: #9aa8b8; /* secondary text (>= 6.5:1 on surface) */
-  --color-slate-300: #c3cedb; /* body / table text */
-  --color-slate-200: #e0e7ef; /* emphasized text */
-  --color-slate-100: #f1f5f9; /* headings & primary text */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Primary brand accent — Precision Teal (trustworthy for healthcare & SaaS ops) */
-  --color-sky-300: #5eead4;
-  --color-sky-400: #2dd4bf;
-  --color-sky-500: #14b8a6;
-  --color-sky-600: #0d9488;
-  --color-sky-700: #0f766e;
-  --color-sky-900: #134e4a;
-  --color-sky-950: #042f2e;
+  /* Light-mode default surface ramp (Clinical Slate) */
+  --color-slate-950: #f8fafc; /* canvas & recessed input wells */
+  --color-slate-900: #ffffff; /* primary cards, sidebar, header, modals */
+  --color-slate-800: #e2e8f0; /* crisp 1px borders & secondary button surface */
+  --color-slate-700: #cbd5e1; /* input borders & hover states */
+  --color-slate-600: #94a3b8; /* muted icons & disabled outlines */
+  --color-slate-500: #64748b; /* subtle metadata */
+  --color-slate-400: #475569; /* secondary readable text (7.5:1 on white) */
+  --color-slate-300: #334155; /* primary body & table text (10.7:1 on white) */
+  --color-slate-200: #1e293b; /* emphasized text (14.5:1 on white) */
+  --color-slate-100: #0f172a; /* primary headings & ink (17.4:1 on white) */
 
-  /* Secondary accent — Calm Steel Blue (paired cleanly with teal) */
+  /* Primary brand accent — Deep Indigo (trustworthy across all industries) */
+  --color-sky-200: #3730a3;
+  --color-sky-300: #4338ca;
+  --color-sky-400: #4f46e5;
+  --color-sky-500: #4f46e5;
+  --color-sky-600: #4338ca;
+  --color-sky-700: #3730a3;
+  --color-sky-900: #e0e7ff;
+  --color-sky-950: #eef2ff;
+
+  /* Secondary accent — Crisp Steel Blue */
+  --color-cyan-300: #0369a1;
+  --color-cyan-400: #0284c7;
+  --color-cyan-500: #0284c7;
+  --color-cyan-950: #e0f2fe;
+
+  /* Status: Free / Connected / Completed (Emerald, calibrated for light surfaces) */
+  --color-emerald-100: #065f46;
+  --color-emerald-200: #047857;
+  --color-emerald-300: #059669;
+  --color-emerald-400: #047857;
+  --color-emerald-500: #10b981;
+  --color-emerald-900: #a7f3d0;
+  --color-emerald-950: #ecfdf5;
+
+  /* Status: Error / Cancelled / Failed (Rose, calibrated for light surfaces) */
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-rose-400: #e11d48;
+  --color-rose-500: #f43f5e;
+  --color-rose-900: #fecdd3;
+  --color-rose-950: #fff1f2;
+
+  /* Status: Warning / Checked-In (Amber, calibrated for light surfaces) */
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-400: #b45309;
+  --color-amber-500: #f59e0b;
+
+  /* Status: No-Show (Purple, calibrated for light surfaces) */
+  --color-purple-400: #7e22ce;
+  --color-purple-500: #9333ea;
+
+  /* Red error banners */
+  --color-red-400: #dc2626;
+  --color-red-900: #fecaca;
+  --color-red-950: #fef2f2;
+}
+
+:root {
+  color-scheme: light;
+  --surface-canvas: #f8fafc;
+  --surface-panel: #ffffff;
+  --card-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  --focus-ring: rgb(79 70 229 / 0.45);
+  --selection-bg: rgb(79 70 229 / 0.16);
+  --selection-ink: #0f172a;
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-hover: #94a3b8;
+}
+
+/* Optional Dark Mode — "Obsidian Desk + Luminous Indigo" */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-canvas: #0b0f14;
+  --surface-panel: #11161d;
+  --card-shadow: none;
+  --focus-ring: rgb(129 140 248 / 0.75);
+  --selection-bg: rgb(99 102 241 / 0.35);
+  --selection-ink: #f8fafc;
+  --scrollbar-track: #0b0f14;
+  --scrollbar-thumb: #1e2733;
+  --scrollbar-hover: #2d3a4b;
+
+  --color-slate-950: #0b0f14;
+  --color-slate-900: #11161d;
+  --color-slate-800: #1e2733;
+  --color-slate-700: #2d3a4b;
+  --color-slate-600: #46556a;
+  --color-slate-500: #6b7c93;
+  --color-slate-400: #9aa8b8;
+  --color-slate-300: #c3cedb;
+  --color-slate-200: #e0e7ef;
+  --color-slate-100: #f1f5f9;
+
+  --color-sky-200: #c7d2fe;
+  --color-sky-300: #a5b4fc;
+  --color-sky-400: #818cf8;
+  --color-sky-500: #818cf8;
+  --color-sky-600: #4f46e5;
+  --color-sky-700: #4338ca;
+  --color-sky-900: #312e81;
+  --color-sky-950: #1e1b4b;
+
   --color-cyan-300: #7dd3fc;
   --color-cyan-400: #38bdf8;
   --color-cyan-500: #0ea5e9;
   --color-cyan-950: #082f49;
-}
 
-:root {
-  color-scheme: dark;
-  --surface-canvas: #0b0f14;
-  --surface-panel: #11161d;
-  --surface-elevated: #18202a;
-  --border-subtle: #1e2733;
-  --border-strong: #2d3a4b;
-  --accent-primary: #14b8a6;
-  --accent-hover: #2dd4bf;
-  --accent-ink: #042f2e;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-900: #064e3b;
+  --color-emerald-950: #022c22;
+
+  --color-rose-200: #fecdd3;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-900: #881337;
+  --color-rose-950: #4c0519;
+
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+
+  --color-purple-400: #c084fc;
+  --color-purple-500: #a855f7;
+
+  --color-red-400: #f87171;
+  --color-red-900: #7f1d1d;
+  --color-red-950: #450a0a;
 }
 
 @layer base {
   body {
     background-color: var(--surface-canvas);
     color: var(--color-slate-100);
+    font-family: var(--font-sans);
     @apply antialiased;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   :focus-visible {
-    outline: 2px solid rgb(45 212 191 / 0.85);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: rgb(20 184 166 / 0.3);
-    color: #f8fafc;
+    background-color: var(--selection-bg);
+    color: var(--selection-ink);
   }
+}
+
+/* Soft card elevation in light mode */
+.bg-slate-900.border {
+  box-shadow: var(--card-shadow);
 }
 
 /* Tabular figures for KPI counters, times, and table numbers */
@@ -71,26 +182,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle glass utility for elevated overlays */
-.glass {
-  background: rgba(17, 22, 29, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(154, 168, 184, 0.14);
-}
-
-/* Crisp dark scrollbar */
+/* Crisp scrollbar matching active theme */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0f14;
+  background: var(--scrollbar-track);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e2733;
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2d3a4b;
+  background: var(--scrollbar-hover);
 }

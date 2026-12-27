@@ -172,7 +172,7 @@ export const AnalyticsView: React.FC = () => {
                     aria-label={`${count} appointments at ${hourLabel(hour)}`}
                   >
                     <div
-                      className="bg-gradient-to-r from-sky-500 to-cyan-400 h-full rounded-full"
+                      className="bg-sky-500 h-full rounded-full"
                       style={{ width: `${Math.max(4, Math.round((count / stats.busiest) * 100))}%` }}
                     />
                   </div>

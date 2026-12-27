@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CalendarPlus, CheckCircle2, AlertCircle, Clock, Phone, Mail, User } from 'lucide-react';
 import { api } from '../services/api';
 import type { Appointment, AvailableSlots } from '../services/api';
 import { useVocabulary } from '../services/vocabulary';
-import { formatDateTime, todayKey } from '../services/time';
+import { can } from '../services/session';
+import { dateKey, formatDateTime, todayKey } from '../services/time';
 import { useConsultants } from '../services/consultants';
 import { emailProblem, phoneProblem } from '../services/geo';
 
@@ -15,7 +16,7 @@ const errorText = (err: unknown, fallback: string): string => (err instanceof Er
  * The free times come from the server, in the business's time zone. Only what the server records is
  * asked for: time, name, phone and email. The confirmation shows what the server saved.
  */
-export const NewBookingPage: React.FC = () => {
+export const NewBookingPage: React.FC<{ onViewCalendar: (appointment: Appointment, date: string) => void }> = ({ onViewCalendar }) => {
   const { vocabulary, timeZone } = useVocabulary();
   // With consultants, a booking is with one of them (or "anyone" free), for a service.
   const consultantInfo = useConsultants();
@@ -26,10 +27,22 @@ export const NewBookingPage: React.FC = () => {
   const [pickedDate, setPickedDate] = useState('');
   const date = pickedDate || todayKey(timeZone);
 
-  const [availability, setAvailability] = useState<AvailableSlots | null>(null);
-  const [slotsLoading, setSlotsLoading] = useState(true);
-  const [slotsError, setSlotsError] = useState('');
-  const [selectedIso, setSelectedIso] = useState('');
+  const [revision, setRevision] = useState(0);
+  const refreshSlots = () => setRevision((value) => value + 1);
+  const requestKey = JSON.stringify([date, categoryId, employeeId, revision]);
+  const [response, setResponse] = useState<{ key: string; data?: AvailableSlots; error?: string } | null>(null);
+  const current = response?.key === requestKey ? response : null;
+  const availability = current?.data;
+  const slotsLoading = !current;
+  const slotsError = current?.error;
+  const [chosenIso, setChosenIso] = useState('');
+  const selectedIso = availability?.slots.some((s) => s.iso === chosenIso) ? chosenIso : '';
+  const needsAlternative = Boolean(chosenIso && availability && !availability.unavailable && !selectedIso);
+  const visibleSlots = [...(availability?.slots ?? [])];
+  if (needsAlternative) {
+    const distance = (iso: string) => Math.abs(Date.parse(iso) - Date.parse(chosenIso));
+    visibleSlots.sort((a, b) => distance(a.iso) - distance(b.iso));
+  }
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -51,27 +64,19 @@ export const NewBookingPage: React.FC = () => {
         ? 'Enter the phone number.'
         : phoneError || emailError;
 
-  const loadSlots = useCallback(async () => {
-    setSlotsLoading(true);
-    setSlotsError('');
-    try {
-      const result = await api.getAvailableSlots(date, { categoryId: categoryId || undefined, employeeId: employeeId || undefined });
-      setAvailability(result);
-      // Keep the choice only if that time is still free.
-      setSelectedIso((current) => (result.slots.some((s) => s.iso === current) ? current : ''));
-    } catch (err: unknown) {
-      setAvailability(null);
-      setSlotsError(errorText(err, 'Could not load the free times.'));
-    } finally {
-      setSlotsLoading(false);
-    }
-  }, [date, categoryId, employeeId]);
-
-  // Wait until we know whether there are consultants, so the first answer already has the right filter.
   const consultantsReady = !consultantInfo.loading;
   useEffect(() => {
-    if (consultantsReady) loadSlots();
-  }, [loadSlots, consultantsReady]);
+    if (!consultantsReady) return;
+    let active = true;
+    api.getAvailableSlots(date, { categoryId: categoryId || undefined, employeeId: employeeId || undefined })
+      .then((data) => {
+        if (active) setResponse({ key: requestKey, data });
+      })
+      .catch((err: unknown) => {
+        if (active) setResponse({ key: requestKey, error: errorText(err, 'Could not load the free times.') });
+      });
+    return () => { active = false; };
+  }, [consultantsReady, date, categoryId, employeeId, requestKey]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -93,11 +98,11 @@ export const NewBookingPage: React.FC = () => {
         categoryId: categoryId || undefined,
       });
       setConfirmed(saved);
-      setSelectedIso('');
-      loadSlots(); // the booked time is not free any more
+      setChosenIso('');
+      refreshSlots(); // the booked time is not free any more
     } catch (err: unknown) {
       setSubmitError(errorText(err, 'The appointment could not be saved.'));
-      loadSlots(); // the time may have been taken meanwhile
+      refreshSlots(); // the time may have been taken meanwhile
     } finally {
       setSubmitting(false);
     }
@@ -118,7 +123,7 @@ export const NewBookingPage: React.FC = () => {
           <CheckCircle2 className="w-10 h-10" aria-hidden="true" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-2xl font-extrabold text-slate-100">Appointment saved</h1>
+          <h2 className="text-2xl font-bold text-slate-100">Appointment saved</h2>
           <p className="text-sm text-slate-400">This is what the system recorded.</p>
         </div>
         <dl className="bg-slate-950 border border-slate-800 p-5 rounded-xl text-left space-y-3 text-xs">
@@ -145,97 +150,42 @@ export const NewBookingPage: React.FC = () => {
             <dd className="font-bold text-emerald-400">{confirmed.status}</dd>
           </div>
         </dl>
-        <button
-          onClick={startAnother}
-          className="px-6 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl transition-colors"
-        >
-          Book another appointment
-        </button>
+        <div className="flex flex-wrap justify-center gap-3">
+          {can('appointments.view') && (
+            <button onClick={() => onViewCalendar(confirmed, dateKey(confirmed.appointmentDateTime, timeZone))}
+              className="px-5 py-2.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm rounded-xl">
+              View in calendar
+            </button>
+          )}
+          <button
+            onClick={startAnother}
+            className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm rounded-xl transition-colors"
+          >
+            Book another appointment
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 font-sans">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-4 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <h1 className="text-xl font-extrabold text-slate-100 flex items-center gap-2">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
           <CalendarPlus className="w-5 h-5 text-sky-400" aria-hidden="true" /> New {vocabulary.serviceLabel.toLowerCase()}
-        </h1>
+        </h2>
         <p className="text-xs text-slate-400">Times are shown in {timeZone}.</p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
         {consultantInfo.error && (
           <div role="alert" className="bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl p-3 text-xs font-medium">
             The consultants could not be loaded ({consultantInfo.error}). Times shown may not match a consultant.
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          {/* Left column: Date + Free times */}
-          <div className="space-y-5">
-            <section className="space-y-2" aria-labelledby="step-date">
-              <h2 id="step-date" className="text-xs font-bold uppercase tracking-wider text-slate-400">1. Date</h2>
-              <label htmlFor="booking-date" className="sr-only">Date</label>
-              <input
-                id="booking-date"
-                type="date"
-                value={date}
-                min={todayKey(timeZone)}
-                onChange={(e) => setPickedDate(e.target.value)}
-                className="w-full sm:w-auto bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
-              />
-            </section>
-
-            <section className="space-y-2.5" aria-labelledby="step-time">
-              <h2 id="step-time" className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-sky-400" aria-hidden="true" /> 2. Free times
-              </h2>
-
-              {slotsLoading ? (
-                <p role="status" className="text-sm text-slate-400">Loading the free times…</p>
-              ) : slotsError ? (
-                <div role="alert" className="bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl p-4 text-sm space-y-2">
-                  <p>{slotsError}</p>
-                  <button type="button" onClick={loadSlots} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">
-                    Try again
-                  </button>
-                </div>
-              ) : availability?.unavailable ? (
-                <div role="alert" className="bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl p-4 text-sm space-y-2">
-                  <p>The calendar cannot be checked right now, so no times can be shown.</p>
-                  <button type="button" onClick={loadSlots} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">
-                    Try again
-                  </button>
-                </div>
-              ) : availability && availability.slots.length > 0 ? (
-                <div className="grid grid-cols-3 gap-2 max-h-[290px] overflow-y-auto pr-1">
-                  {availability.slots.map((slot) => (
-                    <button
-                      type="button"
-                      key={slot.iso}
-                      aria-pressed={selectedIso === slot.iso}
-                      onClick={() => setSelectedIso(slot.iso)}
-                      className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
-                        selectedIso === slot.iso
-                          ? 'bg-sky-500/10 border-sky-500 text-sky-300 ring-1 ring-sky-500'
-                          : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
-                      }`}
-                    >
-                      {slot.label}
-                      {!employeeId && slot.consultants.length > 0 && (
-                        <span className="block text-[10px] font-normal text-slate-400 mt-0.5 truncate">{slot.consultants.join(', ')}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-400">{availability?.closed ? 'The business is closed on this date.' : 'There are no free times on this date.'}</p>
-              )}
-            </section>
-          </div>
-
-          {/* Right column: Service/Consultant + Details + Save */}
+        <fieldset disabled={submitting} className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* Availability options */}
           <div className="space-y-5">
             {consultantInfo.active && (
               <section className="space-y-2.5" aria-labelledby="step-who">
@@ -276,8 +226,76 @@ export const NewBookingPage: React.FC = () => {
               </section>
             )}
 
+            <section className="space-y-2" aria-labelledby="step-date">
+              <h2 id="step-date" className="text-xs font-bold uppercase tracking-wider text-slate-400">Date</h2>
+              <label htmlFor="booking-date" className="sr-only">Date</label>
+              <input
+                id="booking-date"
+                type="date"
+                value={date}
+                min={todayKey(timeZone)}
+                onChange={(e) => setPickedDate(e.target.value)}
+                className="w-full sm:w-auto bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+              />
+            </section>
+
+            <section className="space-y-2.5" aria-labelledby="step-time">
+              <h2 id="step-time" className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-sky-400" aria-hidden="true" /> Free times
+              </h2>
+
+              {needsAlternative && (
+                <p role="status" className="text-sm text-amber-300">
+                  Your previous time is unavailable. {visibleSlots.length ? 'Choose another time below. Closest times are listed first.' : 'Try another date.'}
+                </p>
+              )}
+              {slotsLoading ? (
+                <p role="status" className="text-sm text-slate-400">Loading the free times…</p>
+              ) : slotsError ? (
+                <div role="alert" className="bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl p-4 text-sm space-y-2">
+                  <p>{slotsError}</p>
+                  <button type="button" onClick={refreshSlots} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">
+                    Try again
+                  </button>
+                </div>
+              ) : availability?.unavailable ? (
+                <div role="alert" className="bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl p-4 text-sm space-y-2">
+                  <p>The calendar cannot be checked right now, so no times can be shown.</p>
+                  <button type="button" onClick={refreshSlots} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold">
+                    Try again
+                  </button>
+                </div>
+              ) : availability && availability.slots.length > 0 ? (
+                <div className="grid grid-cols-3 gap-2 max-h-[290px] overflow-y-auto pr-1">
+                  {visibleSlots.map((slot) => (
+                    <button
+                      type="button"
+                      key={slot.iso}
+                      aria-pressed={selectedIso === slot.iso}
+                      onClick={() => { setChosenIso(slot.iso); setSubmitError(''); }}
+                      className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                        selectedIso === slot.iso
+                          ? 'bg-sky-500/10 border-sky-500 text-sky-300 ring-1 ring-sky-500'
+                          : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                      }`}
+                    >
+                      {slot.label}
+                      {!employeeId && slot.consultants.length > 0 && (
+                        <span className="block text-[10px] font-normal text-slate-400 mt-0.5 truncate">{slot.consultants.join(', ')}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-400">{availability?.closed ? 'The business is closed on this date.' : 'There are no free times on this date.'}</p>
+              )}
+            </section>
+          </div>
+
+          {/* Customer details */}
+          <div className="space-y-5">
             <section className="space-y-3" aria-labelledby="step-details">
-              <h2 id="step-details" className="text-xs font-bold uppercase tracking-wider text-slate-400">3. {vocabulary.customerLabel} details</h2>
+              <h2 id="step-details" className="text-xs font-bold uppercase tracking-wider text-slate-400">{vocabulary.customerLabel} details</h2>
 
               {submitError && (
                 <div role="alert" className="bg-rose-500/10 border border-rose-500/20 text-rose-300 p-3 rounded-xl text-xs font-semibold flex items-center gap-2">
@@ -354,7 +372,7 @@ export const NewBookingPage: React.FC = () => {
               )}
             </div>
           </div>
-        </div>
+        </fieldset>
       </form>
     </div>
   );

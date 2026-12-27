@@ -123,7 +123,7 @@ export const PublicCalendarPage: React.FC<PublicCalendarPageProps> = ({ token })
                         {appt.consultantName ? ` · ${appt.consultantName}` : ''}
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-200 border border-rose-500/40">
+                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-200 border border-sky-500/40">
                       Booked
                     </span>
                   </li>

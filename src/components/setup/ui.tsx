@@ -62,7 +62,7 @@ export const Modal: React.FC<ModalProps> = ({ title, onClose, children, size = '
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         role="dialog"
@@ -143,7 +143,7 @@ export const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { 
 );
 
 export const LinkButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { danger?: boolean }> = ({ danger, className = '', ...rest }) => (
-  <button type="button" {...rest} className={`text-sm font-medium ${danger ? 'text-rose-400 hover:text-rose-300' : 'text-slate-200 hover:text-white'} ${className}`} />
+  <button type="button" {...rest} className={`text-sm font-medium ${danger ? 'text-rose-400 hover:text-rose-300' : 'text-slate-200 hover:text-slate-100'} ${className}`} />
 );
 
 export const StatusBadge: React.FC<{ active: boolean }> = ({ active }) => (

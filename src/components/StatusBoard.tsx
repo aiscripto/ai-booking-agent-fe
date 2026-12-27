@@ -203,7 +203,7 @@ export const StatusBoard: React.FC<StatusBoardProps> = ({
                           className={`p-1.5 rounded-lg border transition-colors flex items-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed ${
                             videoError?.id === b.id
                               ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/30'
-                              : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20'
+                              : 'bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border-sky-500/25'
                           }`}
                           aria-label={
                             videoError?.id === b.id
@@ -230,7 +230,7 @@ export const StatusBoard: React.FC<StatusBoardProps> = ({
                         {onSelectBooking && (
                           <button
                             onClick={() => onSelectBooking(b)}
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-slate-100 transition-colors"
                             aria-label="Open appointment details"
                             title="Open appointment details"
                           >

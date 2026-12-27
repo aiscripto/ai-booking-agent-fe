@@ -39,7 +39,7 @@ export const CallTranscriptDrawer: React.FC<CallTranscriptDrawerProps> = ({ book
   const callsFromThisNumber = phone ? calls.filter((c) => digits(c.customerPhone) === phone).slice(0, 3) : [];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/70 backdrop-blur-sm flex justify-end">
+    <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 backdrop-blur-[2px] flex justify-end">
       <div
         role="dialog"
         aria-modal="true"
@@ -57,7 +57,7 @@ export const CallTranscriptDrawer: React.FC<CallTranscriptDrawerProps> = ({ book
             ref={closeButton}
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+            className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -128,7 +128,7 @@ export const CallTranscriptDrawer: React.FC<CallTranscriptDrawerProps> = ({ book
         <div className="p-4 border-t border-slate-800 bg-slate-950/60 flex items-center justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+            className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
           >
             Close
           </button>

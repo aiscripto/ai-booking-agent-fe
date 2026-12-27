@@ -23,22 +23,22 @@ interface Cell {
 type Scope = 'all' | 'none' | string; // 'all' consultants, 'none' = older bookings, or one consultant id
 
 /**
- * The day as tiles: green = free (click to book), red = booked (click for the details and to cancel),
+ * The day as tiles: green = free (click to book), blue = booked (click for the details and to cancel),
  * grey = not available. Every tile also says so in words, so colour is never the only signal.
  * Everything shown comes from the server: the appointments, and the free times it works out.
  */
-export const CalendarView: React.FC = () => {
+export const CalendarView: React.FC<{ initialTarget: { appointment: Appointment; date: string } | null }> = ({ initialTarget }) => {
   const { vocabulary, timeZone, businessHours, error: settingsError } = useVocabulary();
   const consultantInfo = useConsultants();
 
-  const [pickedDate, setPickedDate] = useState('');
+  const [pickedDate, setPickedDate] = useState(initialTarget?.date ?? '');
   const selectedDate = pickedDate || todayKey(timeZone);
 
   // A consultant login is limited to its own appointments: the day is always shown for that one consultant.
   const ownOnly = isOwnOnly();
   const ownEmployeeId = getSessionUser()?.employeeId ?? null;
   const canBook = can('appointments.create');
-  const [scopeChoice, setScopeChoice] = useState<Scope>('all');
+  const [scopeChoice, setScopeChoice] = useState<Scope>(initialTarget?.appointment.employeeId ?? initialTarget?.appointment.consultant?.id ?? (initialTarget ? 'none' : 'all'));
   const scope: Scope = ownOnly ? ownEmployeeId ?? 'none' : consultantInfo.active ? scopeChoice : 'all';
 
   const [filter, setFilter] = useState<'all' | 'free' | 'booked'>('all');
@@ -58,7 +58,7 @@ export const CalendarView: React.FC = () => {
   }, [selectedDate]);
 
   const [booking, setBooking] = useState<{ time: string; consultantId: string | null } | null>(null);
-  const [details, setDetails] = useState<Appointment | null>(null);
+  const [details, setDetails] = useState<Appointment | null>(initialTarget?.appointment ?? null);
   const [shareOpen, setShareOpen] = useState(false);
 
   const consultantsReady = !consultantInfo.loading;
@@ -180,15 +180,15 @@ export const CalendarView: React.FC = () => {
         <button
           type="button"
           onClick={() => setDetails(appointment)}
-          className="w-full text-left rounded-lg border border-rose-500/50 bg-rose-500/15 hover:bg-rose-500/25 px-2.5 py-1.5 transition-colors"
+          className="w-full text-left rounded-lg border border-sky-500/35 border-l-[3px] border-l-sky-500 bg-sky-500/10 hover:bg-sky-500/15 px-2.5 py-1.5 transition-colors"
           aria-label={`${timeLabel(time)}, booked: ${appointment.customerName}. Open the details.`}
         >
-          <span className="flex items-center justify-between gap-2 text-[11px] font-bold text-rose-200">
+          <span className="flex items-center justify-between gap-2 text-xs font-semibold text-sky-200">
             <span>{timeLabel(time)}</span>
             <span className="uppercase tracking-wide">Booked</span>
           </span>
           <span className="block truncate text-sm font-semibold text-slate-100">{appointment.customerName}</span>
-          {!compact && appointment.category && <span className="block truncate text-[11px] text-rose-200/80">{appointment.category.name}</span>}
+          {!compact && appointment.category && <span className="block truncate text-xs text-sky-200/80">{appointment.category.name}</span>}
         </button>
       );
     }
@@ -208,7 +208,7 @@ export const CalendarView: React.FC = () => {
         <button
           type="button"
           onClick={() => setBooking({ time, consultantId: cell.consultantId })}
-          className="w-full text-left rounded-lg border border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 transition-colors"
+          className="w-full text-left rounded-lg border border-emerald-500/35 border-l-[3px] border-l-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/15 px-2.5 py-1.5 transition-colors"
           aria-label={`${timeLabel(time)}, free. Book this time.`}
         >
           <span className="flex items-center justify-between gap-2 text-[11px] font-bold text-emerald-200">
@@ -349,7 +349,7 @@ export const CalendarView: React.FC = () => {
                     role="tab"
                     aria-selected={filter === id}
                     onClick={() => setFilter(id)}
-                    className={`px-3 py-1 rounded-md text-xs font-bold ${filter === id ? 'bg-slate-700 text-white' : 'text-slate-300 hover:text-white'}`}
+                    className={`px-3 py-1 rounded-md text-xs font-semibold ${filter === id ? 'bg-slate-800 text-slate-100' : 'text-slate-400 hover:text-slate-100'}`}
                   >
                     {label}
                   </button>
@@ -361,7 +361,7 @@ export const CalendarView: React.FC = () => {
           {/* Legend and real counts */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-300">
             <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded border border-emerald-500/60 bg-emerald-500/20" aria-hidden="true" /> Free: {stats.free}</span>
-            <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded border border-rose-500/60 bg-rose-500/25" aria-hidden="true" /> Booked: {stats.booked}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded border border-sky-500/60 bg-sky-500/25" aria-hidden="true" /> Booked: {stats.booked}</span>
             <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded border border-slate-700 bg-slate-950" aria-hidden="true" /> Not available</span>
             {unassignedCount > 0 && scope !== 'none' && (
               <span className="text-amber-300">{unassignedCount} older booking(s) have no consultant. Choose "Older bookings" to see them.</span>
@@ -417,7 +417,7 @@ export const CalendarView: React.FC = () => {
 
       {details && (
         <DetailsDialog
-          appointment={details}
+          appointment={allAppointments.find((item) => item.id === details.id) ?? details}
           customerLabel={vocabulary.customerLabel}
           timeZone={timeZone}
           onClose={() => setDetails(null)}
@@ -517,7 +517,7 @@ const DetailsDialog: React.FC<{
     [`${customerLabel}`, appointment.customerName],
     ['Phone', appointment.customerPhone],
     ['Email', appointment.customerEmail ?? '—'],
-    ['Consultant', appointment.employee?.fullName ?? '—'],
+    ['Consultant', appointment.employee?.fullName ?? appointment.consultant?.fullName ?? '—'],
     ['Service', appointment.category?.name ?? '—'],
     ['Booked at', formatDateTime(appointment.createdAt, timeZone)],
     ['Status', appointment.status],
@@ -539,7 +539,9 @@ const DetailsDialog: React.FC<{
             </div>
           ) : (
             <div className="flex items-center justify-end gap-3">
-              <Button kind="danger" onClick={() => setConfirming(true)} className="mr-auto">Cancel appointment</Button>
+              {can('appointments.cancel') && (
+                <Button kind="danger" onClick={() => setConfirming(true)} className="mr-auto">Cancel appointment</Button>
+              )}
               <Button kind="secondary" onClick={onClose}>Close</Button>
             </div>
           )}
