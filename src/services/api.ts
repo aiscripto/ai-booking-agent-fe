@@ -7,6 +7,7 @@
 import { API_BASE_URL } from '../config/env';
 import { AUTH_EXPIRED_EVENT, clearSession, getSessionUser, getToken, setSession } from './session';
 import type { SessionUser } from './session';
+import type { ClinicReport, ClinicOutcome } from './clinic-types';
 import type * as A from './admin-types';
 
 const CSRF_HEADER = { 'X-Requested-With': 'fetch' };
@@ -292,6 +293,16 @@ export interface PublicCalendarSchedule {
 }
 
 export const api = {
+  async clinicReport(params: URLSearchParams): Promise<ClinicReport> {
+    return unwrap(await request(`${API_BASE_URL}/clinic/work?${params}`));
+  },
+  async recordVisit(id: string, outcome: ClinicOutcome): Promise<void> {
+    await unwrap(await request(`${API_BASE_URL}/clinic/visits/${id}/outcome`, { method: 'PATCH', body: JSON.stringify(outcome) }));
+  },
+  async finishFollowUp(id: string): Promise<void> {
+    await unwrap(await request(`${API_BASE_URL}/clinic/visits/${id}/follow-up`, { method: 'PATCH' }));
+  },
+
   // ── Sign-in ───────────────────────────────────────────────────────────────
 
   /**

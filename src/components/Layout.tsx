@@ -17,12 +17,13 @@ export const Layout: React.FC<LayoutProps> = ({
   setActiveTab,
   onLogout,
 }) => {
-  const { tenantName, error: businessError } = useVocabulary();
+  const { tenantName, industry, error: businessError } = useVocabulary();
   const user = getSessionUser();
 
   // Each screen is shown only if the role allows it (the server checks again on every request).
   const menuItems = [
-    { id: 'dashboard', name: 'Overview', icon: LayoutDashboard, allowed: can('dashboard.view') },
+    { id: 'dashboard', name: industry === 'HEALTHCARE' ? 'Clinic workspace' : 'Overview', icon: LayoutDashboard, allowed: can('dashboard.view') },
+    { id: 'booking-overview', name: 'Booking overview', icon: CalendarCheck, allowed: industry === 'HEALTHCARE' && can('appointments.view') },
     { id: 'calendar', name: 'Calendar View', icon: Calendar, allowed: can('appointments.view') },
     { id: 'logs', name: 'Call Transcripts', icon: PhoneCall, allowed: can('calls.view') },
     { id: 'book-online', name: 'New Booking', icon: CalendarCheck, allowed: can('appointments.create') },

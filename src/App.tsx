@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Login } from './pages/Login';
 import { Layout } from './components/Layout';
-import { Dashboard } from './pages/Dashboard';
+import { BookingOverview, Dashboard } from './pages/Dashboard';
 import { CalendarView } from './pages/CalendarView';
 import { CallLogsView } from './pages/CallLogsView';
 import { NewBookingPage } from './pages/NewBookingPage';
@@ -88,6 +88,7 @@ function App() {
       onLogout={handleLogout}
     >
       {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
+      {activeTab === 'booking-overview' && <BookingOverview setActiveTab={setActiveTab} />}
       {activeTab === 'calendar' && <CalendarView />}
       {activeTab === 'logs' && <CallLogsView />}
       {activeTab === 'book-online' && <NewBookingPage />}

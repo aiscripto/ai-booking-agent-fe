@@ -6,6 +6,7 @@ import { StatusBoard } from '../components/StatusBoard';
 import type { BookingItem } from '../components/StatusBoard';
 import { CallTranscriptDrawer } from '../components/CallTranscriptDrawer';
 import { can, isOwnOnly } from '../services/session';
+import { ClinicWorkspace } from './ClinicWorkspace';
 import { Calendar, Phone, CheckCircle, AlertCircle, Link, Layers, Plus } from 'lucide-react';
 
 interface DashboardProps {
@@ -15,6 +16,16 @@ interface DashboardProps {
 const errorText = (err: unknown, fallback: string): string => (err instanceof Error && err.message ? err.message : fallback);
 
 export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
+  const settings = useVocabulary();
+  if (settings.loading) return <p role="status">Loading workspace…</p>;
+  if (settings.error) return <div role="alert">{settings.error} <button onClick={settings.reload}>Retry</button></div>;
+  if (settings.industry === 'HEALTHCARE' && can('appointments.view')) {
+    return <ClinicWorkspace timeZone={settings.timeZone} onBook={() => setActiveTab('book-online')} />;
+  }
+  return <BookingOverview setActiveTab={setActiveTab} />;
+};
+
+export const BookingOverview: React.FC<DashboardProps> = ({ setActiveTab }) => {
   const { vocabulary, industry, timeZone } = useVocabulary();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [callLogs, setCallLogs] = useState<CallLog[]>([]);
