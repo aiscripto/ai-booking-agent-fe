@@ -5,28 +5,66 @@
 // (`timeZone` in the tenant vocabulary and branding answers).
 // ────────────────────────────────────────────────────────────────────────────
 
+import { DEFAULT_LOCALIZATION } from './admin-types';
+import type { LocalizationSettings } from './admin-types';
+
 /** The browser's own zone. Only a stand-in until the server's zone has been loaded. */
 export function browserTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-/** "9:30 AM" */
-export function formatTime(iso: string, timeZone: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone });
+/** Formats a date part according to the tenant's dateFormat preference. */
+export function formatDate(iso: string, timeZone: string, loc: LocalizationSettings = DEFAULT_LOCALIZATION): string {
+  const date = new Date(iso);
+  if (loc.dateFormat === 'MMM D, YYYY') {
+    return date.toLocaleDateString(loc.locale, { month: 'short', day: 'numeric', year: 'numeric', timeZone });
+  }
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const y = parts.find((p) => p.type === 'year')?.value ?? '';
+  const m = parts.find((p) => p.type === 'month')?.value ?? '';
+  const d = parts.find((p) => p.type === 'day')?.value ?? '';
+  if (loc.dateFormat === 'MM/DD/YYYY') return `${m}/${d}/${y}`;
+  if (loc.dateFormat === 'DD/MM/YYYY') return `${d}/${m}/${y}`;
+  return `${y}-${m}-${d}`;
 }
 
-/** "Tue, Nov 10, 2026, 9:30 AM" */
-export function formatDateTime(iso: string, timeZone: string): string {
-  return new Date(iso).toLocaleString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
+/** "9:30 AM" or "09:30" depending on timeFormat. */
+export function formatTime(iso: string, timeZone: string, loc: LocalizationSettings = DEFAULT_LOCALIZATION): string {
+  const is24h = loc.timeFormat === '24h';
+  return new Date(iso).toLocaleTimeString(loc.locale, {
+    hour: is24h ? '2-digit' : 'numeric',
     minute: '2-digit',
-    hour12: true,
+    hour12: !is24h,
     timeZone,
   });
+}
+
+/** Formatted date + time respecting the tenant's locale, dateFormat, and timeFormat. */
+export function formatDateTime(iso: string, timeZone: string, loc: LocalizationSettings = DEFAULT_LOCALIZATION): string {
+  return `${formatDate(iso, timeZone, loc)}, ${formatTime(iso, timeZone, loc)}`;
+}
+
+/** Formats a currency amount using the tenant's currency, display style, and number format. */
+export function formatCurrency(amount: number, loc: LocalizationSettings = DEFAULT_LOCALIZATION): string {
+  const numLocale = loc.numberFormat === 'comma' ? 'de-DE' : loc.locale;
+  return new Intl.NumberFormat(numLocale, {
+    style: 'currency',
+    currency: loc.currency,
+    currencyDisplay: loc.currencyDisplay === 'code' ? 'code' : 'symbol',
+  }).format(amount);
+}
+
+/** Formats a plain number using the tenant's decimal/thousands convention. */
+export function formatNumber(value: number, loc: LocalizationSettings = DEFAULT_LOCALIZATION): string {
+  const numLocale = loc.numberFormat === 'comma' ? 'de-DE' : loc.locale;
+  return new Intl.NumberFormat(numLocale, { maximumFractionDigits: 2 }).format(value);
+}
+
+/** Weekday start index: 0 = Sunday, 1 = Monday, 6 = Saturday. */
+export function weekStartIndex(loc: LocalizationSettings = DEFAULT_LOCALIZATION): number {
+  if (loc.firstDayOfWeek === 'sunday') return 0;
+  if (loc.firstDayOfWeek === 'saturday') return 6;
+  return 1;
 }
 
 /** The calendar date of an instant in a zone, as YYYY-MM-DD. */

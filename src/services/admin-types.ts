@@ -5,6 +5,34 @@ export interface TimeRange { start: string; end: string }
 /** Seven lists, Sunday first. A day with no range is closed. */
 export type WeeklyHours = TimeRange[][];
 
+export type DateFormatOption = 'MMM D, YYYY' | 'MM/DD/YYYY' | 'DD/MM/YYYY' | 'YYYY-MM-DD';
+export type TimeFormatOption = '12h' | '24h';
+export type FirstDayOfWeekOption = 'monday' | 'sunday' | 'saturday';
+export type CurrencyDisplayOption = 'symbol' | 'code';
+export type NumberFormatOption = 'dot' | 'comma';
+
+export interface LocalizationSettings {
+  locale: string;
+  dateFormat: DateFormatOption;
+  timeFormat: TimeFormatOption;
+  firstDayOfWeek: FirstDayOfWeekOption;
+  currency: string;
+  currencyDisplay: CurrencyDisplayOption;
+  numberFormat: NumberFormatOption;
+  phoneCountryCode: string;
+}
+
+export const DEFAULT_LOCALIZATION: LocalizationSettings = {
+  locale: 'en-US',
+  dateFormat: 'MMM D, YYYY',
+  timeFormat: '12h',
+  firstDayOfWeek: 'monday',
+  currency: 'USD',
+  currencyDisplay: 'symbol',
+  numberFormat: 'dot',
+  phoneCountryCode: '+1',
+};
+
 export interface Business {
   id: string;
   name: string;
@@ -23,6 +51,8 @@ export interface Business {
   businessHours: WeeklyHours;
   /** True while nothing has been saved, so the server settings apply. */
   hoursAreDefaults: boolean;
+  /** Regional & localization preferences (optional on older servers). */
+  localization?: LocalizationSettings;
 }
 
 export interface Grade {
@@ -121,6 +151,7 @@ export interface BusinessInput {
   longitude: number | null;
   timeZone: string;
   businessHours: WeeklyHours;
+  localization?: LocalizationSettings;
 }
 export interface GradeInput { code: string; name: string; isActive: boolean }
 export interface DepartmentInput { name: string; description: string; location: string; contact: string; email: string; isActive: boolean }

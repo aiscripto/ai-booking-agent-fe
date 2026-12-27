@@ -6,7 +6,7 @@ import type { Appointment, AvailableSlots } from '../services/api';
 import { useVocabulary } from '../services/vocabulary';
 import { useConsultants } from '../services/consultants';
 import { can, getSessionUser, isOwnOnly } from '../services/session';
-import { formatDateLong, formatDateTime, formatTime, timeKey, todayKey, weekdayOf, zonedTimeToUtc } from '../services/time';
+import { formatDateLong, formatDateTime, formatTime, timeKey, todayKey, weekdayOf, weekStartIndex, zonedTimeToUtc } from '../services/time';
 import { emailProblem, phoneProblem } from '../services/geo';
 import { Button, Field, FormModal, Modal, TextInput } from '../components/setup/ui';
 
@@ -28,7 +28,7 @@ type Scope = 'all' | 'none' | string; // 'all' consultants, 'none' = older booki
  * Everything shown comes from the server: the appointments, and the free times it works out.
  */
 export const CalendarView: React.FC<{ initialTarget: { appointment: Appointment; date: string } | null }> = ({ initialTarget }) => {
-  const { vocabulary, timeZone, businessHours, error: settingsError } = useVocabulary();
+  const { vocabulary, timeZone, businessHours, localization, error: settingsError } = useVocabulary();
   const consultantInfo = useConsultants();
 
   const [pickedDate, setPickedDate] = useState(initialTarget?.date ?? '');
@@ -153,22 +153,24 @@ export const CalendarView: React.FC<{ initialTarget: { appointment: Appointment;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [columns, times, allAppointments, freeBy, canCheckFreeTimes]);
 
-  const timeLabel = (time: string) => formatTime(zonedTimeToUtc(selectedDate, time, timeZone).toISOString(), timeZone);
+  const timeLabel = (time: string) => formatTime(zonedTimeToUtc(selectedDate, time, timeZone).toISOString(), timeZone, localization);
 
   // ── Mini calendar ──────────────────────────────────────────────────────────
+  const weekStart = weekStartIndex(localization);
   const daysInMonth = (monthDate: Date) => {
     const year = monthDate.getFullYear();
     const month = monthDate.getMonth();
     const firstDay = new Date(year, month, 1).getDay();
-    const lead = firstDay === 0 ? 6 : firstDay - 1; // the grid starts on Monday
+    const lead = (firstDay - weekStart + 7) % 7;
     const days: Array<Date | null> = Array.from({ length: lead }, () => null);
     for (let d = 1; d <= new Date(year, month + 1, 0).getDate(); d++) days.push(new Date(year, month, d));
     return days;
   };
   const selectDay = (day: Date) =>
     setPickedDate(`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`);
-  const monthLabel = currentMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-  const dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const monthLabel = currentMonth.toLocaleString(localization.locale, { month: 'long', year: 'numeric' });
+  const baseDays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const dayNames = Array.from({ length: 7 }, (_, i) => baseDays[(weekStart + i) % 7]);
 
   const consultantName = (id: string | null) => consultantInfo.consultants.find((c) => c.id === id)?.fullName ?? '';
 

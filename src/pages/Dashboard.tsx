@@ -26,7 +26,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
 };
 
 export const BookingOverview: React.FC<DashboardProps> = ({ setActiveTab }) => {
-  const { vocabulary, industry, timeZone } = useVocabulary();
+  const { vocabulary, industry, timeZone, localization } = useVocabulary();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [callLogs, setCallLogs] = useState<CallLog[]>([]);
   const [googleSource, setGoogleSource] = useState<GoogleSource | null>(null);
@@ -229,6 +229,7 @@ export const BookingOverview: React.FC<DashboardProps> = ({ setActiveTab }) => {
         bookings={mappedBookings}
         vocabulary={vocabulary}
         timeZone={timeZone}
+        localization={localization}
         onSelectBooking={(b) => setSelectedBooking(b)}
       />
 

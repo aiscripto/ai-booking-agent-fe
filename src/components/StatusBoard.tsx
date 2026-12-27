@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { User, Calendar, Clock, CheckCircle2, AlertCircle, PlayCircle, XCircle, FileText, Video, Check } from 'lucide-react';
 import type { IndustryVocabulary } from '../services/vocabulary';
+import type { LocalizationSettings } from '../services/admin-types';
 import { api } from '../services/api';
 import { formatDateTime } from '../services/time';
 
@@ -22,6 +23,7 @@ interface StatusBoardProps {
   vocabulary: IndustryVocabulary;
   /** The business's time zone: times are stored in UTC and shown in this zone. */
   timeZone: string;
+  localization?: LocalizationSettings;
   onSelectBooking?: (booking: BookingItem) => void;
 }
 
@@ -29,6 +31,7 @@ export const StatusBoard: React.FC<StatusBoardProps> = ({
   bookings,
   vocabulary,
   timeZone,
+  localization,
   onSelectBooking,
 }) => {
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
@@ -178,7 +181,7 @@ export const StatusBoard: React.FC<StatusBoardProps> = ({
                 const dateObj = new Date(b.appointmentDateTime);
                 const timeFormatted = isNaN(dateObj.getTime())
                   ? b.appointmentDateTime
-                  : formatDateTime(b.appointmentDateTime, timeZone);
+                  : formatDateTime(b.appointmentDateTime, timeZone, localization);
 
                 return (
                   <tr key={b.id} className="hover:bg-slate-800/40 transition-colors group">

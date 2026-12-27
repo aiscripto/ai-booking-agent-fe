@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Award, Building2, Clock, History, Landmark, ShieldCheck, Tags, User, Users } from 'lucide-react';
+import { Award, Building2, Clock, Globe, History, Landmark, ShieldCheck, Tags, User, Users } from 'lucide-react';
 import type { SetupSectionId } from './sections';
 import { can } from '../../services/session';
 import { BusinessSection } from './BusinessSection';
+import { RegionalSection } from './RegionalSection';
 import { GradesTab } from './GradesTab';
 import { DepartmentsTab } from './DepartmentsTab';
 import { EmployeesTab } from './EmployeesTab';
@@ -39,6 +40,7 @@ const SECTIONS: Array<{
     tabs: [
       { id: 'details', permission: 'settings.business', label: 'Details', icon: Building2, description: 'Name, contact details, address and location on the map.', view: <BusinessSection part="details" /> },
       { id: 'hours', permission: 'settings.business', label: 'Opening hours', icon: Clock, description: 'Time zone and the hours when appointments can be booked.', view: <BusinessSection part="hours" /> },
+      { id: 'regional', permission: 'settings.business', label: 'Regional & Locale', icon: Globe, description: 'Date, time, currency, number format, and week start.', view: <RegionalSection /> },
     ],
   },
   {

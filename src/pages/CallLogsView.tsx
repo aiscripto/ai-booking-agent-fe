@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../services/api';
 import type { CallLog } from '../services/api';
 import { useVocabulary } from '../services/vocabulary';
-import { formatDateTime } from '../services/time';
+import { formatDate, formatDateTime, formatTime } from '../services/time';
 import { Phone, Eye, Calendar, Clock, Code, User, Mail } from 'lucide-react';
 import { Button, Modal } from '../components/setup/ui';
 
 export const CallLogsView: React.FC = () => {
-  const { vocabulary, timeZone } = useVocabulary();
+  const { vocabulary, timeZone, localization } = useVocabulary();
   const [logs, setLogs] = useState<CallLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -123,19 +123,8 @@ export const CallLogsView: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-800">
                 {logs.map((log) => {
-                  const date = new Date(log.createdAt);
-                  // Shown in the business's time zone (the times are stored in UTC).
-                  const formattedDate = date.toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                    timeZone,
-                  });
-                  const formattedTime = date.toLocaleTimeString('en-US', {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                    timeZone,
-                  });
+                  const formattedDate = formatDate(log.createdAt, timeZone, localization);
+                  const formattedTime = formatTime(log.createdAt, timeZone, localization);
 
                   return (
                     <tr key={log.id} className="text-slate-300 hover:bg-slate-800/20 transition-colors">
@@ -203,7 +192,7 @@ export const CallLogsView: React.FC = () => {
               <div className="flex items-center space-x-2">
                 <Calendar className="w-4 h-4 text-slate-400" aria-hidden="true" />
                 <span className="text-xs text-slate-300 font-semibold">
-                  {formatDateTime(selectedLog.createdAt, timeZone)}
+                  {formatDateTime(selectedLog.createdAt, timeZone, localization)}
                 </span>
               </div>
               <div className="flex items-center space-x-2">

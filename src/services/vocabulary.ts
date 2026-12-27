@@ -3,6 +3,7 @@ import { api } from './api';
 import type { TenantVocabularyResponse } from './api';
 import { browserTimeZone } from './time';
 import type { BusinessHours } from './api';
+import { DEFAULT_LOCALIZATION } from './admin-types';
 
 export interface IndustryVocabulary {
   resourceLabel: string;
@@ -64,6 +65,7 @@ export function useVocabulary() {
     timeZone: data?.timeZone ?? browserTimeZone(),
     /** When appointments can be offered, from the server. Null until loaded (or if loading failed). */
     businessHours: withWeekly(data?.businessHours),
+    localization: data?.localization ?? DEFAULT_LOCALIZATION,
     /** True once the server's zone is known (before that, `timeZone` is only the browser's zone). */
     zoneKnown: Boolean(data?.timeZone),
     loading,

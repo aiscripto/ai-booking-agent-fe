@@ -180,6 +180,7 @@ export interface TenantVocabularyResponse {
   /** The zone to show times in (times are stored in UTC). */
   timeZone: string;
   businessHours: BusinessHours;
+  localization?: A.LocalizationSettings;
   vocabulary: {
     resourceLabel: string;
     customerLabel: string;
